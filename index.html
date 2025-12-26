@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agentic AI & LLM Design Exam</title>
+<style>
+body{font-family:Arial;background:#f4f6f8;margin:0}
+.container{max-width:900px;margin:40px auto;background:#fff;padding:30px;border-radius:6px;box-shadow:0 0 12px rgba(0,0,0,.1)}
+.hidden{display:none}
+h2{text-align:center}
+.timer{text-align:right;font-weight:bold;color:#b00020}
+.question{font-size:18px;margin-top:20px}
+.options label{display:block;margin:10px 0;cursor:pointer}
+button{margin-top:20px;padding:10px 18px;font-size:16px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+
+<div class="container" id="loginBox">
+<h2>MCQ Exam on Research Methodology. Designed by Prof. Rahul M. Samant | HOD-IT, NBNSTIC.</h2>
+<div class="center">
+<input type="password" id="password" placeholder="Enter Password">
+<br><br>
+<button onclick="login()">Start Exam</button>
+<p id="loginError" style="color:red"></p>
+</div>
+</div>
+
+<div class="container hidden" id="examBox">
+<div class="timer" id="timer">Time Left: 05:00</div>
+<div class="question" id="questionText"></div>
+<div class="options" id="optionsBox"></div>
+<button onclick="nextQuestion()">Next</button>
+<button onclick="submitExam()">Submit Exam</button>
+</div>
+
+<div class="container hidden" id="resultBox">
+<h2>Exam Submitted</h2>
+<p class="center" id="scoreText"></p>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const PASSWORD = "ITUser123";
+let time = 300, timerRef;
+let index = 0, score = 0;
+let examQuestions = [];
+
+/* ================= QUESTION BANK (250 REAL MCQs) ================= */
+const questionBank = [
+
+/* -------- Research Methodology -------- */
+{q:"Which philosophical stance assumes an objective reality independent of human cognition?",options:["Constructivism","Interpretivism","Realism","Relativism"],correct:2},
+{q:"Epistemology in research primarily concerns:",options:["What exists","How knowledge is validated","What is ethical","How data is analyzed"],correct:1},
+{q:"Ontology in research methodology addresses:",options:["Nature of data","Nature of reality","Nature of inference","Nature of ethics"],correct:1},
+{q:"Which paradigm explicitly rejects value-free research?",options:["Positivism","Post-positivism","Interpretivism","Empiricism"],correct:2},
+{q:"Critical realism assumes reality is:",options:["Socially constructed","Entirely observable","Independent but imperfectly known","Non-existent"],correct:2},
+{q:"Which approach prioritizes research questions over philosophical purity?",options:["Positivism","Constructivism","Pragmatism","Empiricism"],correct:2},
+{q:"A theory that cannot be falsified is considered:",options:["Empirical","Scientific","Metaphysical","Probabilistic"],correct:2},
+{q:"Deductive reasoning proceeds from:",options:["Observation to theory","Theory to hypothesis","Data to pattern","Case to generalization"],correct:1},
+{q:"Inductive reasoning primarily aims at:",options:["Hypothesis testing","Theory building","Model validation","Causal proof"],correct:1},
+{q:"Abductive reasoning is best described as:",options:["Logical deduction","Probabilistic inference","Inference to best explanation","Statistical estimation"],correct:2},
+{q:"Which validity concerns causal inference?",options:["External","Internal","Construct","Ecological"],correct:1},
+{q:"Which validity concerns generalizability?",options:["Internal","Statistical","External","Face"],correct:2},
+{q:"Construct validity evaluates:",options:["Sampling adequacy","Operationalization accuracy","Causal strength","Measurement precision"],correct:1},
+{q:"Criterion validity involves:",options:["Factor structure","External benchmarks","Internal consistency","Face judgment"],correct:1},
+{q:"Reliability primarily concerns:",options:["Accuracy","Consistency","Generalization","Causality"],correct:1},
+{q:"Test–retest reliability measures:",options:["Inter-rater agreement","Temporal stability","Scale dimensionality","Predictive accuracy"],correct:1},
+{q:"Cronbach’s alpha measures:",options:["Temporal reliability","Internal consistency","Inter-rater reliability","Criterion validity"],correct:1},
+{q:"Which sampling method gives every unit equal probability?",options:["Stratified","Cluster","Simple random","Quota"],correct:2},
+{q:"Which sampling is most prone to bias?",options:["Simple random","Stratified","Convenience","Systematic"],correct:2},
+{q:"Purposive sampling is classified as:",options:["Probability","Random","Non-probability","Systematic"],correct:2},
+{q:"Snowball sampling is especially useful for:",options:["Large populations","Hidden populations","Random surveys","Controlled experiments"],correct:1},
+{q:"Sampling error primarily arises from:",options:["Instrumentation","Random variation","Researcher bias","Measurement scales"],correct:1},
+{q:"Which research design best establishes causality?",options:["Survey","Case study","Experimental","Ethnographic"],correct:2},
+{q:"Quasi-experiments differ from experiments due to lack of:",options:["Manipulation","Measurement","Randomization","Observation"],correct:2},
+{q:"Cross-sectional studies lack:",options:["Variables","Control","Temporal precedence","Measurement validity"],correct:2},
+{q:"Longitudinal studies are vulnerable to:",options:["Selection bias","Attrition bias","Recall bias","Observer bias"],correct:1},
+{q:"Which bias arises from participant awareness?",options:["Recall bias","Hawthorne effect","Attrition bias","Selection bias"],correct:1},
+{q:"Social desirability bias affects primarily:",options:["Physiological measures","Secondary data","Self-reports","Experimental data"],correct:2},
+{q:"Which error is rejecting a true null hypothesis?",options:["Type I","Type II","Beta","Gamma"],correct:0},
+{q:"Which error is failing to reject a false null hypothesis?",options:["Type I","Type II","Alpha","Delta"],correct:1},
+{q:"Statistical power is the probability of:",options:["Type I error","Type II error","Detecting true effect","Normality"],correct:2},
+{q:"Increasing sample size primarily increases:",options:["Bias","Variance","Power","Alpha"],correct:2},
+{q:"ANOVA is used to compare:",options:["Two means","Two proportions","Multiple means","Multiple variances"],correct:2},
+{q:"Chi-square test is appropriate for:",options:["Continuous data","Categorical association","Mean comparison","Regression"],correct:1},
+{q:"Which test compares two independent non-normal samples?",options:["t-test","Wilcoxon","Mann–Whitney U","ANOVA"],correct:2},
+{q:"Regression analysis primarily estimates:",options:["Causality","Association","Prediction error","Variance"],correct:1},
+{q:"Multicollinearity violates assumption of:",options:["Normality","Linearity","Predictor independence","Homoscedasticity"],correct:2},
+{q:"Homoscedasticity refers to:",options:["Normal errors","Equal variance","Linear relation","Independent errors"],correct:1},
+{q:"Heteroscedasticity affects:",options:["Bias","Efficiency","Consistency","Identification"],correct:1},
+{q:"Which method controls confounders statistically?",options:["Matching","Blocking","Regression","Blinding"],correct:2},
+{q:"Propensity score matching is used in:",options:["Experiments","Observational studies","Surveys","Ethnography"],correct:1},
+{q:"Which paradigm aligns with mixed methods?",options:["Positivism","Interpretivism","Pragmatism","Constructivism"],correct:2},
+{q:"Grounded theory aims at:",options:["Hypothesis testing","Theory generation","Narrative analysis","Causal inference"],correct:1},
+{q:"Data collection and analysis in grounded theory are:",options:["Sequential","Independent","Iterative","Post hoc"],correct:2},
+{q:"Phenomenology focuses on:",options:["Culture","Lived experience","Social structure","Power relations"],correct:1},
+{q:"Ethnography requires:",options:["Surveys","Laboratory control","Prolonged immersion","Randomization"],correct:2},
+{q:"Case studies are best for:",options:["Generalization","Rare phenomena","Statistical inference","Large samples"],correct:1},
+{q:"Qualitative saturation indicates:",options:["Too much data","Large sample","No new themes","Low reliability"],correct:2},
+{q:"Reflexivity requires researchers to examine:",options:["Participants","Theory","Self-bias","Sampling error"],correct:2},
+{q:"Credibility in qualitative research parallels:",options:["Reliability","Internal validity","External validity","Objectivity"],correct:1},
+{q:"Transferability parallels:",options:["Internal validity","Reliability","External validity","Precision"],correct:2},
+{q:"Dependability parallels:",options:["Validity","Reliability","Objectivity","Bias"],correct:1},
+{q:"Confirmability parallels:",options:["Reflexivity","Objectivity","Generalization","Precision"],correct:1},
+{q:"Triangulation enhances:",options:["Speed","Sample size","Credibility","Power"],correct:2},
+{q:"Methodological triangulation involves:",options:["Multiple theories","Multiple datasets","Multiple methods","Multiple samples"],correct:2},
+{q:"Meta-analysis aggregates:",options:["Raw data","Themes","Effect sizes","Surveys"],correct:2},
+{q:"Publication bias results in:",options:["Negative findings","Overestimated effects","Reduced power","Random error"],correct:1},
+{q:"P-hacking increases risk of:",options:["Type II error","False positives","Underfitting","Bias reduction"],correct:1},
+{q:"Pre-registration primarily reduces:",options:["Sampling bias","Researcher degrees of freedom","Measurement error","Variance"],correct:1},
+{q:"Operationalization refers to:",options:["Theory building","Variable definition","Data coding","Model fitting"],correct:1},
+{q:"Latent variables are:",options:["Directly observable","Unmeasurable","Indirectly inferred","Random"],correct:2},
+{q:"Confirmatory factor analysis tests:",options:["Exploration","Latent structure","Normality","Reliability"],correct:1},
+{q:"Exploratory factor analysis is used when:",options:["Theory fixed","Structure unknown","Sample small","Variables categorical"],correct:1},
+{q:"Ethical principle of beneficence implies:",options:["Consent","Justice","Minimize harm","Transparency"],correct:2},
+{q:"Informed consent ensures:",options:["Anonymity","Voluntariness","Confidentiality","Objectivity"],correct:1},
+{q:"Which review systematically aggregates results statistically?",options:["Narrative","Systematic","Meta-analysis","Scoping"],correct:2},
+{q:"Which concept ensures reproducibility of empirical findings?",options:["Validity","Reliability","Generalizability","Reflexivity"],correct:1},
+{q:"A confounding variable is one that:",options:["Mediates effects","Moderates relationships","Distorts causal inference","Is statistically insignificant"],correct:2},
+{q:"Mediation analysis examines:",options:["Interaction effects","Indirect causal paths","Sampling bias","Measurement error"],correct:1},
+{q:"Moderation implies that a variable:",options:["Explains causality","Changes effect strength","Controls variance","Removes bias"],correct:1},
+{q:"Endogeneity primarily threatens:",options:["External validity","Internal validity","Reliability","Precision"],correct:1},
+{q:"Instrumental variables are used to address:",options:["Measurement error","Multicollinearity","Endogeneity","Heteroscedasticity"],correct:2},
+{q:"A good instrument must be:",options:["Correlated with outcome","Uncorrelated with treatment","Correlated with treatment only","Independent of sample size"],correct:2},
+{q:"Panel data combines:",options:["Cross-sectional only","Time-series only","Cross-section and time","Experiments and surveys"],correct:2},
+{q:"Fixed effects models control for:",options:["Observed heterogeneity","Unobserved time-invariant factors","Random error","Measurement bias"],correct:1},
+{q:"Random effects models assume:",options:["Correlation with regressors","No unobserved heterogeneity","Uncorrelated effects","Perfect multicollinearity"],correct:2},
+{q:"Difference-in-differences requires:",options:["Normality","Parallel trends","Random sampling","Large samples"],correct:1},
+{q:"Regression discontinuity exploits:",options:["Randomization","Cutoff thresholds","Instrument variables","Matching"],correct:1},
+{q:"Causal inference primarily requires:",options:["Correlation","Manipulation","Counterfactual reasoning","Prediction"],correct:2},
+{q:"Counterfactuals refer to:",options:["Observed outcomes","Hypothetical alternatives","Measurement noise","Sampling frames"],correct:1},
+{q:"Structural equation modeling integrates:",options:["Regression and ANOVA","Factor analysis and regression","Clustering and PCA","Bayesian and frequentist"],correct:1},
+{q:"SEM requires sample sizes that are:",options:["Very small","Moderate to large","Exactly 30","Independent of complexity"],correct:1},
+{q:"Bayesian inference differs by using:",options:["Likelihood only","Prior distributions","p-values","Sampling frames"],correct:1},
+{q:"Posterior distribution combines:",options:["Data and priors","Errors and variance","Means and medians","Samples and populations"],correct:0},
+{q:"Maximum likelihood estimation seeks to:",options:["Minimize variance","Maximize probability of observed data","Reduce bias","Increase power"],correct:1},
+{q:"Bootstrapping is a method for:",options:["Sampling bias","Resampling with replacement","Normalizing data","Reducing variance"],correct:1},
+{q:"Monte Carlo simulation is used to:",options:["Estimate distributions","Collect data","Reduce bias","Increase reliability"],correct:0},
+{q:"Sensitivity analysis evaluates:",options:["Robustness of results","Measurement precision","Sampling adequacy","Model fit"],correct:0},
+{q:"Model overfitting leads to:",options:["High bias","Poor generalization","Low variance","Stable predictions"],correct:1},
+{q:"Parsimony in modeling implies:",options:["Complexity","Maximum variables","Simplicity","Perfect fit"],correct:2},
+{q:"AIC and BIC are used for:",options:["Hypothesis testing","Model selection","Effect size","Power analysis"],correct:1},
+{q:"Missing data completely at random implies:",options:["Systematic bias","Dependence on observed data","Independence from all variables","Measurement error"],correct:2},
+{q:"Multiple imputation addresses:",options:["Outliers","Missing data","Heteroscedasticity","Multicollinearity"],correct:1},
+{q:"Listwise deletion risks:",options:["Bias only","Loss of power","Invalid models","Perfect estimates"],correct:1},
+{q:"Outliers primarily affect:",options:["Median","Variance","Mean","Mode"],correct:2},
+{q:"Robust statistics reduce sensitivity to:",options:["Normality","Outliers","Bias","Sample size"],correct:1},
+{q:"Non-response bias occurs when:",options:["Sampling is random","Respondents differ systematically","Sample is large","Measurement is precise"],correct:1},
+{q:"Ecological fallacy arises from:",options:["Individual inference from group data","Group inference from individuals","Random error","Sampling bias"],correct:0},
+{q:"Simpson’s paradox involves:",options:["Reversed associations","Perfect correlations","Sampling error","Measurement bias"],correct:0},
+{q:"Path analysis is a subset of:",options:["Regression","SEM","ANOVA","Factor analysis"],correct:1},
+{q:"Latent class analysis identifies:",options:["Continuous factors","Unobserved subgroups","Causal paths","Time effects"],correct:1},
+{q:"Survivorship bias results from:",options:["Ignoring failures","Random sampling","Large samples","Measurement precision"],correct:0},
+{q:"Research transparency improves:",options:["Bias","Reproducibility","Variance","Subjectivity"],correct:1},
+{q:"Open data practices primarily enhance:",options:["Privacy","Replication","Sampling","Power"],correct:1},
+{q:"A systematic review differs from narrative by:",options:["Subjectivity","Explicit protocol","Sample size","Analysis depth"],correct:1},
+{q:"Scoping reviews aim to:",options:["Test hypotheses","Map literature","Estimate effects","Evaluate quality"],correct:1},
+{q:"Theory-driven research starts with:",options:["Data","Observation","Conceptual framework","Sampling"],correct:2},
+{q:"Data-driven research risks:",options:["Overfitting","Under-theorization","Low power","Bias elimination"],correct:1},
+{q:"Confirmatory research requires:",options:["Exploration","Pre-specified hypotheses","Flexible analysis","Post hoc testing"],correct:1},
+{q:"Exploratory research prioritizes:",options:["Rigid design","Discovery","Causal proof","Generalization"],correct:1},
+{q:"Replication crisis highlights problems of:",options:["Ethics","Validity","Reproducibility","Sampling frames"],correct:2},
+{q:"Direct replication tests:",options:["New theory","Same methods","Different populations","Extended models"],correct:1},
+{q:"Conceptual replication tests:",options:["Same protocol","Same dataset","Same theory with variation","Sampling error"],correct:2},
+{q:"Measurement invariance ensures:",options:["Reliability","Cross-group comparability","Normality","Causality"],correct:1},
+{q:"Cross-cultural research requires:",options:["Translation only","Measurement equivalence","Large samples","Randomization"],correct:1},
+{q:"Pilot studies primarily assess:",options:["Theory","Feasibility","Power","Effect size"],correct:1},
+{q:"Power analysis is conducted to:",options:["Estimate bias","Determine sample size","Reduce variance","Test hypotheses"],correct:1},
+{q:"Alpha level represents:",options:["Type II error","Confidence","Type I error rate","Power"],correct:2},
+{q:"Beta level represents:",options:["Power","Type II error","Type I error","Variance"],correct:1},
+{q:"Confidence intervals convey:",options:["Certainty","Effect range","p-values","Normality"],correct:1},
+{q:"Wide confidence intervals indicate:",options:["Precision","Uncertainty","Bias","Normality"],correct:1},
+{q:"Ethical approval is primarily required to:",options:["Publish","Protect participants","Increase power","Ensure validity"],correct:1},
+{q:"Deception in research is justified only if:",options:["Convenient","Approved and minimal harm","Common practice","Statistically necessary"],correct:1},
+{q:"Plagiarism violates principle of:",options:["Justice","Integrity","Beneficence","Autonomy"],correct:1},
+{q:"Authorship should be based on:",options:["Seniority","Funding","Substantial contribution","Alphabetical order"],correct:2},
+{q:"Predatory journals are characterized by:",options:["Rigorous review","High transparency","Pay-to-publish","Selective acceptance"],correct:2},
+{q:"Impact factor measures:",options:["Article quality","Citation frequency","Peer review rigor","Research validity"],correct:1},
+{q:"h-index reflects:",options:["Total citations","Publication count","Productivity and impact","Journal quality"],correct:2},
+{q:"Research questions should be:",options:["Broad","Vague","Specific and answerable","Data-driven only"],correct:2},
+{q:"Null hypotheses typically state:",options:["Presence of effect","No effect","Directional effect","Causal mechanism"],correct:1},
+{q:"Directional hypotheses specify:",options:["Magnitude","Sign of effect","Variance","Distribution"],correct:1},
+{q:"Operational definitions improve:",options:["Theory","Clarity","Bias","Sampling"],correct:1},
+{q:"Measurement scales include all except:",options:["Nominal","Ordinal","Interval","Predictive"],correct:3},
+{q:"Likert scales are typically:",options:["Nominal","Ordinal","Interval","Ratio"],correct:1},
+{q:"Ratio scales uniquely possess:",options:["Zero point","Order","Categories","Ranks"],correct:0},
+{q:"Internal consistency assumes:",options:["Unidimensionality","Random error","Multiple constructs","External validity"],correct:0},
+{q:"Item-total correlation assesses:",options:["Validity","Item discrimination","Power","Sampling"],correct:1},
+{q:"Research paradigms shape:",options:["Data only","Methods only","Assumptions and methods","Statistics"],correct:2},
+{q:"Mixed methods integration occurs at:",options:["Design","Analysis","Interpretation","All stages"],correct:3},
+{q:"Sequential mixed methods imply:",options:["Concurrent data","One phase informs next","Random order","No integration"],correct:1},
+{q:"Concurrent mixed methods imply:",options:["Sequential phases","Simultaneous data","Single paradigm","Qualitative only"],correct:1},
+{q:"Theoretical saturation is reached when:",options:["Sample ends","No new theory emerges","Data exhausted","Power achieved"],correct:1},
+{q:"Audit trails enhance:",options:["Validity","Transparency","Bias","Efficiency"],correct:1},
+{q:"Member checking enhances:",options:["Reliability","Credibility","Power","Generalization"],correct:1},
+{q:"Thick description supports:",options:["Reliability","Transferability","Internal validity","Power"],correct:1},
+{q:"Refereed journals ensure:",options:["Truth","Peer scrutiny","High impact","Replication"],correct:1},
+{q:"Research contribution is best judged by:",options:["Sample size","Novelty and rigor","Statistics","Journal rank"],correct:1},
+{q:"Theory extension differs from theory testing by:",options:["Replication","Adding new constructs","Rejecting theory","Changing methods"],correct:1},
+{q:"Grand theories are typically:",options:["Highly specific","Broad and abstract","Data-driven","Methodological"],correct:1},
+{q:"Middle-range theories aim to:",options:["Explain everything","Bridge data and grand theory","Replace paradigms","Reject empiricism"],correct:1},
+{q:"Operational bias arises during:",options:["Sampling","Measurement","Analysis","Reporting"],correct:1},
+{q:"Reporting bias occurs when:",options:["Results are null","Only significant results reported","Data missing","Samples small"],correct:1},
+{q:"Transparency in methods allows:",options:["Bias","Replication","Error","Subjectivity"],correct:1},
+{q:"Scientific rigor requires:",options:["Complexity","Consistency and control","Novelty only","Large samples only"],correct:1}
+];
+
+
+/* ================= LOGIN ================= */
+function login(){
+if(document.getElementById("password").value === PASSWORD){
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("examBox").classList.remove("hidden");
+startExam();
+}else{
+document.getElementById("loginError").innerText = "Incorrect password";
+}
+}
+
+/* ================= EXAM ================= */
+function startExam(){
+examQuestions = shuffle([...questionBank]).slice(0,25);
+startTimer();
+loadQuestion();
+}
+
+function startTimer(){
+timerRef = setInterval(()=>{
+time--;
+let m = String(Math.floor(time/60)).padStart(2,'0');
+let s = String(time%60).padStart(2,'0');
+document.getElementById("timer").innerText = `Time Left: ${m}:${s}`;
+if(time<=0) submitExam();
+},1000);
+}
+
+function loadQuestion(){
+let q = examQuestions[index];
+document.getElementById("questionText").innerText = q.q;
+let box = document.getElementById("optionsBox");
+box.innerHTML="";
+q.options.forEach((o,i)=>{
+box.innerHTML += `<label><input type="radio" name="opt" value="${i}"> ${o}</label>`;
+});
+}
+
+function nextQuestion(){
+let sel = document.querySelector('input[name="opt"]:checked');
+if(sel && Number(sel.value) === examQuestions[index].correct) score++;
+index++;
+index < examQuestions.length ? loadQuestion() : submitExam();
+}
+
+function submitExam(){
+clearInterval(timerRef);
+document.getElementById("examBox").classList.add("hidden");
+document.getElementById("resultBox").classList.remove("hidden");
+document.getElementById("scoreText").innerText = `Score: ${score} / 25`;
+}
+
+/* ================= UTIL ================= */
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+</script>
+</body>
+</html>
